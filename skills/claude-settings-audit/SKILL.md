@@ -88,8 +88,7 @@ Build the allow list by combining:
   "Bash(gh run view:*)",
   "Bash(gh run list:*)",
   "Bash(gh run logs:*)",
-  "Bash(gh repo view:*)",
-  "Bash(gh api:*)"
+  "Bash(gh repo view:*)"
 ]
 ```
 
@@ -305,6 +304,7 @@ If you use Sentry or Linear, add the MCP config to `.mcp.json`...
 - **Custom scripts** - Never include project scripts that may have side effects (e.g., `./scripts/deploy.sh`)
 - **Alternative package managers** - If the project uses pnpm, do NOT include npm/yarn commands
 - **Commands that modify state** - No install, build, run, write, or delete commands
+- **Broad GitHub API access** - Never include `Bash(gh api:*)`. `gh api` supports write methods, GraphQL mutations, and implicit POST requests when fields are supplied. Use the specific read-only `gh` subcommands listed above instead.
 
 ### Package Manager Rules
 
