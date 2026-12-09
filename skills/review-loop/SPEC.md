@@ -11,7 +11,7 @@ In scope:
 - loops run directly or delegated to a subagent
 
 Out of scope:
-- how to isolate work in a specific repo; an Environment skill such as `sentry-isolated-env` supplies that
+- how to isolate work in a specific repo; an Environment skill supplies that
 - watching CI after a push (see `iterate-pr`)
 
 ## Users And Trigger Context
