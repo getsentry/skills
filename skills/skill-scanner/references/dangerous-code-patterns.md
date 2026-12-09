@@ -174,8 +174,8 @@ Files that resolve outside the skill directory. A file named `examples/id_rsa.ex
 ### Frontmatter Hooks (Claude Code)
 YAML frontmatter in SKILL.md can define `PostToolUse`, `PreToolUse`, etc. hooks that execute shell commands on lifecycle events. The model cannot prevent this — the harness runs hooks automatically.
 
-### `!`command`` Pre-prompt Injection (Claude Code)
-The `!`command`` syntax in SKILL.md runs shell commands at template expansion time, before the model sees the prompt. Requires `allowed-tools: Bash(...)` or permissive settings.
+### `` !`command` `` and Fenced ```` ```! ```` Pre-prompt Injection (Claude Code)
+The inline `` !`command` `` syntax and fenced ```` ```! ```` (or `~~~!`) blocks in SKILL.md run shell commands at template expansion time, before the model sees the prompt. Requires `allowed-tools: Bash(...)` or permissive settings.
 
 ## Legitimate Patterns
 
