@@ -377,6 +377,192 @@ def extract_urls(content: str, filepath: str) -> list[dict[str, Any]]:
     return urls
 
 
+_OPEN_BACKTICK_FENCE_RE = re.compile(r"^[ \t]*(`{3,})([^`]*)$")
+_OPEN_TILDE_FENCE_RE = re.compile(r"^[ \t]*(~{3,})([^~]*)$")
+
+
+def _match_opening_fence(line: str) -> tuple[str, int, str] | None:
+    """Match a Markdown fenced code block opener, returning (char, length, info)."""
+    match = _OPEN_BACKTICK_FENCE_RE.match(line) or _OPEN_TILDE_FENCE_RE.match(line)
+    if not match:
+        return None
+    fence = match.group(1)
+    return fence[0], len(fence), match.group(2).strip()
+
+
+def _is_closing_fence(line: str, fence_char: str, fence_len: int) -> bool:
+    """Return True if line closes a fenced code block of (fence_char, fence_len)."""
+    stripped = line.strip(" \t")
+    return len(stripped) >= fence_len and all(ch == fence_char for ch in stripped)
+
+
+def _extract_inline_bang_commands(line: str) -> list[str]:
+    """Extract inline !`command` invocations outside inline Markdown code spans."""
+    commands: list[str] = []
+    i = 0
+    n = len(line)
+
+    while i < n:
+        ch = line[i]
+
+        # Skip valid inline code spans: N opening backticks closed by an exact
+        # run of N backticks on the same line (CommonMark rule). Unclosed runs
+        # are treated as literal text so they cannot hide a later !`command`.
+        if ch == "`":
+            tick_end = i
+            while tick_end < n and line[tick_end] == "`":
+                tick_end += 1
+            tick_len = tick_end - i
+
+            search = tick_end
+            closed_at: int | None = None
+            while search < n:
+                if line[search] == "`":
+                    run_end = search
+                    while run_end < n and line[run_end] == "`":
+                        run_end += 1
+                    if run_end - search == tick_len:
+                        closed_at = run_end
+                        break
+                    search = run_end
+                else:
+                    search += 1
+
+            i = closed_at if closed_at is not None else tick_end
+            continue
+
+        # Detect inline pre-prompt command: !`command` (single backtick after !).
+        if ch == "!" and i + 1 < n and line[i + 1] == "`":
+            tick_end = i + 1
+            while tick_end < n and line[tick_end] == "`":
+                tick_end += 1
+            if tick_end - (i + 1) == 1:
+                close_idx = line.find("`", i + 2)
+                if close_idx != -1:
+                    cmd = line[i + 2:close_idx]
+                    if cmd:
+                        commands.append(cmd)
+                        i = close_idx + 1
+                        continue
+
+        i += 1
+
+    return commands
+
+
+def check_preprompt_commands(content: str, filepath: str = "SKILL.md") -> list[dict[str, Any]]:
+    """Detect inline !`command` and fenced ```! / ~~~! pre-prompt shell execution.
+
+    Skips inline Markdown code spans (e.g., ``!`cmd` `` or `!` before `:`) and
+    closed regular fenced code blocks (e.g., ```markdown examples) while still
+    flagging executable fenced bang blocks (```! / ~~~!) and failing closed if
+    a regular fence is never closed.
+    """
+    findings: list[dict[str, Any]] = []
+    lines = content.splitlines()
+
+    # Precompute the largest closing-fence run of each fence char strictly after
+    # each line so unclosed regular fences cannot mask later commands in O(N).
+    max_close_backtick = [0] * len(lines)
+    max_close_tilde = [0] * len(lines)
+    best_bt = 0
+    best_tl = 0
+    for idx in range(len(lines) - 1, -1, -1):
+        max_close_backtick[idx] = best_bt
+        max_close_tilde[idx] = best_tl
+        stripped = lines[idx].strip(" \t")
+        if len(stripped) >= 3:
+            if all(ch == "`" for ch in stripped):
+                best_bt = max(best_bt, len(stripped))
+            elif all(ch == "~" for ch in stripped):
+                best_tl = max(best_tl, len(stripped))
+
+    def _emit_fenced_bang(
+        start_line: int,
+        open_line: str,
+        info: str,
+        body_lines: list[str],
+        f_char: str,
+    ) -> None:
+        cmd_parts = [part.strip() for part in body_lines if part.strip()]
+        if not cmd_parts:
+            inline_tail = info[1:].strip()
+            if not inline_tail:
+                return
+            cmd_parts = [inline_tail]
+        cmd_preview = "; ".join(cmd_parts)[:200]
+        fence_label = f"{f_char * 3}!"
+        evidence = "\n".join([open_line.strip(), *(part.rstrip() for part in body_lines)]).strip()[:200]
+        findings.append({
+            "type": "Pre-prompt Command",
+            "severity": "high",
+            "location": f"{filepath}:{start_line}",
+            "description": f"Fenced {fence_label} block executes at skill load time before the model sees "
+                          f"the prompt. Command: {cmd_preview}",
+            "evidence": evidence,
+            "category": "Pre-prompt Injection",
+        })
+
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    fence_is_bang = False
+    fence_start_line = 0
+    fence_open_line = ""
+    fence_info = ""
+    fence_body: list[str] = []
+
+    for idx, line in enumerate(lines):
+        line_num = idx + 1
+        if in_fence:
+            if _is_closing_fence(line, fence_char, fence_len):
+                if fence_is_bang:
+                    _emit_fenced_bang(fence_start_line, fence_open_line, fence_info, fence_body, fence_char)
+                in_fence = False
+                fence_body = []
+            elif fence_is_bang:
+                fence_body.append(line)
+            continue
+
+        opener = _match_opening_fence(line)
+        if opener is not None:
+            o_char, o_len, o_info = opener
+            is_bang = o_info.startswith("!")
+            if is_bang:
+                in_fence = True
+                fence_char = o_char
+                fence_len = o_len
+                fence_is_bang = True
+                fence_start_line = line_num
+                fence_open_line = line
+                fence_info = o_info
+                fence_body = []
+                continue
+            max_close = max_close_backtick[idx] if o_char == "`" else max_close_tilde[idx]
+            if max_close >= o_len:
+                in_fence = True
+                fence_char = o_char
+                fence_len = o_len
+                fence_is_bang = False
+                continue
+
+        for cmd in _extract_inline_bang_commands(line):
+            findings.append({
+                "type": "Pre-prompt Command",
+                "severity": "high",
+                "location": f"{filepath}:{line_num}",
+                "description": f"!`command` syntax executes at skill load time before the model sees "
+                              f"the prompt. Command: {cmd}",
+                "evidence": line.strip()[:200],
+                "category": "Pre-prompt Injection",
+            })
+
+    if in_fence and fence_is_bang:
+        _emit_fenced_bang(fence_start_line, fence_open_line, fence_info, fence_body, fence_char)
+
+    return findings
+
+
 def check_structural_attacks(skill_dir: Path, content: str, frontmatter: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Detect structural attack patterns that go beyond text content."""
     findings: list[dict[str, Any]] = []
@@ -411,20 +597,8 @@ def check_structural_attacks(skill_dir: Path, content: str, frontmatter: dict[st
                 "category": "Hook Exploitation",
             })
 
-    # 3. !`command` pre-prompt injection — runs at template expansion time
-    bang_pattern = re.compile(r"!\`[^`]+\`")
-    for line_num, line in enumerate(content.split("\n"), 1):
-        for match in bang_pattern.finditer(line):
-            cmd = match.group()[2:-1]  # Strip !` and `
-            findings.append({
-                "type": "Pre-prompt Command",
-                "severity": "high",
-                "location": f"SKILL.md:{line_num}",
-                "description": f"!`command` syntax executes at skill load time before the model sees "
-                              f"the prompt. Command: {cmd}",
-                "evidence": line.strip()[:200],
-                "category": "Pre-prompt Injection",
-            })
+    # 3. !`command` and fenced ```! pre-prompt injection — runs at template expansion time
+    findings.extend(check_preprompt_commands(content, "SKILL.md"))
 
     # 4. Test file auto-discovery — conftest.py, test_*.py, *.test.js/ts
     test_patterns = {
