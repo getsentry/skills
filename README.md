@@ -63,6 +63,7 @@ Works with Claude Code, Cursor, Cline, GitHub Copilot, and other compatible agen
 | [pr-screenshots](skills/pr-screenshots/SKILL.md) | Capture real-product UI screenshots, lay them out as before/after tables in PR descriptions, and upload them with `gh --attach`. |
 | [pr-writer](skills/pr-writer/SKILL.md) | Create, refresh, and rewrite pull request titles and descriptions following Sentry conventions. |
 | [prompt-optimizer](skills/prompt-optimizer/SKILL.md) | Optimize prompts with evals, model-family adapters, and exact external context references. |
+| [review-loop](skills/review-loop/SKILL.md) | Adversarially review something, fix the findings, and repeat until a fresh reviewer finds it clean. |
 | [secret-serialization](skills/secret-serialization/SKILL.md) | Find secrets and tokens that leak through generated serialization such as dataclass repr, asdict, model_dump, JSON.stringify, logs, and tracing spans. |
 | [security-model](skills/security-model/SKILL.md) | Define and maintain SECURITY_MODEL.md files that tell security review tools a repository's trust boundaries, invariants, reportable finding classes, and exclusions. |
 | [security-review](skills/security-review/SKILL.md) | Security code review for vulnerabilities. |
