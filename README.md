@@ -67,6 +67,7 @@ Works with Claude Code, Cursor, Cline, GitHub Copilot, and other compatible agen
 | [secret-serialization](skills/secret-serialization/SKILL.md) | Find secrets and tokens that leak through generated serialization such as dataclass repr, asdict, model_dump, JSON.stringify, logs, and tracing spans. |
 | [security-model](skills/security-model/SKILL.md) | Define and maintain SECURITY_MODEL.md files that tell security review tools a repository's trust boundaries, invariants, reportable finding classes, and exclusions. |
 | [security-review](skills/security-review/SKILL.md) | Security code review for vulnerabilities. |
+| [seer-pointer](skills/seer-pointer/SKILL.md) | Put the Seer mascot on a screenshot so that its hands point at the spots a reader must see. |
 | [skill-scanner](skills/skill-scanner/SKILL.md) | Scan agent skills for security issues. |
 | [skill-writer](skills/skill-writer/SKILL.md) | Canonical workflow to synthesize, create, and iteratively improve agent skills for this repository. |
 | [sred-project-organizer](skills/sred-project-organizer/SKILL.md) | Take a list of projects and their related documentation, and organize them into the SRED format for submission. |
