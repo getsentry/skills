@@ -168,6 +168,7 @@ If this is a Sentry project (or sentry-skills plugin is installed), include:
   "Skill(sentry-skills:secret-serialization)",
   "Skill(sentry-skills:security-model)",
   "Skill(sentry-skills:security-review)",
+  "Skill(sentry-skills:seer-pointer)",
   "Skill(sentry-skills:skill-scanner)",
   "Skill(sentry-skills:skill-writer)",
   "Skill(sentry-skills:sred-project-organizer)",
