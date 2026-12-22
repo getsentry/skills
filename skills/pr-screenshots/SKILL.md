@@ -53,8 +53,9 @@ Never group surfaces into one row: for example,
 | A change that differs by theme | Add a light and a dark row for each location, such as `Explore › Logs, dark`. For new UI, use `Light \| Dark` columns instead. |
 
 Pixel-diff every before/after pair. Move a pair with no
-visible difference, including anti-aliasing noise, to **Unchanged** with one
-image. Leave out a table that would be empty.
+visible difference, including anti-aliasing noise, to **Unchanged**, keeping
+both images so reviewers can compare them. Leave out a table that would be
+empty.
 
 ```markdown
 **Changed**
@@ -66,9 +67,11 @@ image. Leave out a table that would be empty.
 
 **Unchanged**
 
-| Location | Before & After |
-| --- | --- |
-| Trace view › Logs | ![Trace view › Logs](./shots/trace-logs.png) |
+Each before and after image below is pixel-identical.
+
+| Location | Before | After |
+| --- | --- | --- |
+| Trace view › Logs | ![Trace view › Logs before](./shots/trace-logs-before.png) | ![Trace view › Logs after](./shots/trace-logs-after.png) |
 ```
 
 Formatting rules:
@@ -81,8 +84,10 @@ Formatting rules:
   the screenshots show the change.
 - Give each image alt text naming its row and side, such as
   `Explore › Logs before`.
-- Label the tables with bold `**Changed**` and `**Unchanged**` lines. Do not add
-  an intro sentence describing where or how the screenshots were taken.
+- Label the tables with bold `**Changed**` and `**Unchanged**` lines. Under
+  **Unchanged**, add the one-line note shown above saying the two images in
+  each row are the same. Do not add any other intro sentence describing where
+  or how the screenshots were taken.
 - Use Markdown tables by default, because `gh --attach` rewrites only Markdown
   image references. Switch to an HTML table only when cells must span rows, such
   as a light and dark row under one location

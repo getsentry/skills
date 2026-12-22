@@ -23,7 +23,8 @@ and the table conventions can change without widening the PR prose guidance.
 
 - No synthetic stories or injected styles used as evidence.
 - One row per location and state, never grouped.
-- Pixel-identical pairs move to the Unchanged table.
+- Pixel-identical pairs move to the Unchanged table with both images and a
+  note that each pair is the same.
 - `Location` first-column header, and no "What changed" column.
 - New pages get "after" screenshots only.
 
