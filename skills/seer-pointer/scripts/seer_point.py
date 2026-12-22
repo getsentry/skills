@@ -402,8 +402,8 @@ def main():
         room[(2 if behind[0] > 0 else 0) if abs(behind[0]) >= abs(behind[1]) else (3 if behind[1] > 0 else 1)] = int(body_w * 1.3)
         again = solve(args, tuple(room))
         if (again[1], again[0] > BEND_LIMIT) < (kink, turn > BEND_LIMIT):
-            kink, finish = again[1], again[4]
-    if kink > 0:
+            turn, kink, finish = again[0], again[1], again[4]
+    if kink > 0 or turn > BEND_LIMIT:
         print('warning: an arm turns sharply at its wrist, because the body has no room behind that hand; add padding on that side'
               + (', or do not use --body and --no-expand' if args.body != 'auto' or args.no_expand else ''), file=sys.stderr)
     finish()
