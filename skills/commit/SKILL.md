@@ -1,6 +1,7 @@
 ---
 name: commit
 description: Use for every request to commit changes or draft a commit message. Creates Sentry-style conventional commits with issue references.
+model: sonnet
 ---
 
 # Sentry Commit Messages
