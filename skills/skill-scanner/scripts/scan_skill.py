@@ -453,7 +453,7 @@ def check_structural_attacks(skill_dir: Path, content: str, frontmatter: dict[st
     # 5. npm postinstall — bundled package.json with lifecycle scripts
     for pkg_json in skill_dir.rglob("package.json"):
         try:
-            pkg = json.loads(pkg_json.read_text(encoding="utf-8", errors="replace"))
+            pkg = json.loads(pkg_json.read_text(encoding="utf-8-sig", errors="replace"))
         except (json.JSONDecodeError, OSError, ValueError):
             continue
         scripts = pkg.get("scripts") or {}
@@ -541,7 +541,7 @@ def scan_skill(skill_dir: Path) -> dict[str, Any]:
         return {"error": f"No SKILL.md found in {skill_dir}"}
 
     try:
-        content = skill_md.read_text(encoding="utf-8", errors="replace")
+        content = skill_md.read_text(encoding="utf-8-sig", errors="replace")
     except OSError as e:
         return {"error": f"Cannot read SKILL.md: {e}"}
 
