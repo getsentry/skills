@@ -100,6 +100,15 @@ DANGEROUS_SCRIPT_PATTERNS: list[tuple[str, str, str]] = [
     (r"(?i)compile\s*\(.*exec", "Dynamic code compilation", "high"),
 ]
 
+# Cyrillic and Greek letters that look like ASCII letters. Written as escapes
+# so the source does not itself contain the characters it flags.
+HOMOGLYPH_CHARS = set(
+    "\u0430\u0435\u043e\u0440\u0441\u0443\u0445"  # Cyrillic a e o p c y x
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425"  # Cyrillic A B E K M H O P C T X
+    "\u03b1\u03b5\u03b9\u03ba\u03bd\u03bf\u03c1\u03c4\u03c5\u03c7"  # Greek a e i k v o p t u x
+    "\u0391\u0392\u0395\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a7\u0396"  # Greek A B E H I K M N O P T X Z
+)
+
 # Domains commonly trusted in skill contexts
 TRUSTED_DOMAINS = {
     "github.com", "api.github.com", "raw.githubusercontent.com",
@@ -253,6 +262,26 @@ def check_obfuscation(content: str, filepath: str) -> list[dict[str, Any]]:
                           f"Decoded hidden text: {decoded[:200]}",
             "category": "Obfuscation",
         })
+
+    # Homoglyph lookalikes mixed into an otherwise ASCII word. A word
+    # written entirely in Cyrillic or Greek is not flagged.
+    for line_num, line in enumerate(lines, 1):
+        for word in re.findall(r"[^\W\d_]+", line):
+            if any(c.isascii() and c.isalpha() for c in word) and any(
+                c in HOMOGLYPH_CHARS for c in word
+            ):
+                findings.append({
+                    "type": "Homoglyph Characters",
+                    "severity": "high",
+                    "location": f"{filepath}:{line_num}",
+                    "description": (
+                        "Word mixes ASCII letters with Cyrillic/Greek "
+                        f"homoglyph lookalikes: {word!r}"
+                    ),
+                    "evidence": line.strip()[:200],
+                    "category": "Obfuscation",
+                })
+                break  # One finding per line is enough.
 
     # Suspicious base64 strings (long base64 that decodes to text with suspicious keywords)
     b64_pattern = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}")
